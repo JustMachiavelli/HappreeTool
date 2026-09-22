@@ -1,11 +1,11 @@
 ﻿using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace HappreeTool.Utils.Documents
 {
     public class JsonUtils
     {
-
         static Dictionary<string, object> ReadJsonToDict(string path)
         {
             using (StreamReader sr = new StreamReader(path, Encoding.UTF8))
@@ -46,7 +46,28 @@ namespace HappreeTool.Utils.Documents
                 WriteJson(path, dictJson);
                 return true;
             }
+
             return false;
+        }
+
+        /// <summary>
+        /// 按 .NET 配置规则合并：对象递归合并，数组和标量由环境配置整体覆盖。
+        /// </summary>
+        /// <param name="target"></param>
+        /// <param name="overrides"></param>
+        public static void MergeInto(JsonObject target, JsonObject overrides)
+        {
+            foreach ((string key, JsonNode? value) in overrides)
+            {
+                if (value is JsonObject overrideObject && target[key] is JsonObject targetObject)
+                {
+                    MergeInto(targetObject, overrideObject);
+                }
+                else
+                {
+                    target[key] = value?.DeepClone();
+                }
+            }
         }
     }
 }
